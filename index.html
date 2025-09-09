@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIH Problem #1362 - Interactive Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Professional Blue & Neutral Gray -->
+    <!-- Application Structure Plan: The SPA is designed as a top-to-bottom narrative for a hackathon participant. It starts with a high-level overview (Problem Summary), deconstructs the core requirements (Problem Deconstruction), visualizes the type of data analysis needed (Data Concepts), proposes a technical path forward (Solution Architecture), and finally, centers the project on its end-user (UI/UX Considerations). This thematic, scrolling structure was chosen over a complex dashboard to guide the user logically from understanding the "what" and "why" to brainstorming the "how." Key interactions include chart filtering and a simulated heatmap slider to make abstract concepts tangible and encourage exploration of the problem's different facets. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Crime categories breakdown. Goal: Inform proportion. Viz: Donut Chart. Interaction: Hover tooltips. Justification: Quickly shows the most common crimes to prioritize. Library: Chart.js.
+        - Report Info: Crime trends over time. Goal: Show change. Viz: Line Chart. Interaction: Buttons to filter by crime type. Justification: Demonstrates the need for temporal analysis, a key requirement. Library: Chart.js.
+        - Report Info: GIS-based heatmaps. Goal: Visualize spatial density. Viz: CSS Grid with dynamic background colors. Interaction: Slider to simulate time changes affecting hotspots. Justification: Provides a tangible, interactive mock-up of the core visualization requirement without needing a full mapping library, effectively communicating the concept. Method: HTML/CSS/JS.
+        - Report Info: System workflow. Goal: Organize process. Viz: Clickable HTML/CSS flow diagram. Interaction: Click to reveal details. Justification: Breaks down the complex system into manageable, digestible stages for easier planning. Method: HTML/CSS/JS. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 320px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.1);
+        }
+        .heatmap-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            gap: 4px;
+            width: 100%;
+            height: 300px;
+            background-image: url('https://placehold.co/600x400/e2e8f0/cbd5e1?text=City+Grid+Map');
+            background-size: cover;
+            background-position: center;
+            border-radius: 0.5rem;
+            border: 1px solid #e2e8f0;
+        }
+        .heatmap-cell {
+            transition: background-color 0.5s ease;
+        }
+        .nav-link {
+            cursor: pointer;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .nav-link.active {
+            background-color: #3b82f6;
+            color: white;
+            font-weight: 500;
+        }
+        .nav-link:not(.active):hover {
+            background-color: #e5e7eb;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur-lg shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="font-bold text-xl text-slate-800">SIH #1362 Analysis</span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a onclick="scrollToSection('overview')" class="nav-link active">Overview</a>
+                        <a onclick="scrollToSection('dataviz')" class="nav-link">Data Concepts</a>
+                        <a onclick="scrollToSection('architecture')" class="nav-link">Architecture</a>
+                        <a onclick="scrollToSection('uiux')" class="nav-link">UI/UX</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        
+        <section id="overview" class="mb-20 scroll-mt-20">
+            <div class="text-center mb-12">
+                <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-slate-900">Crime Hotspot Identification & Prediction</h1>
+                <p class="mt-4 text-lg text-slate-600 max-w-3xl mx-auto">An interactive breakdown of the problem statement by the Bureau of Police Research and Development (BPR&D) for predictive policing.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center mb-16">
+                <div class="card p-6">
+                    <h3 class="text-lg font-semibold text-slate-800">Organization</h3>
+                    <p class="text-2xl font-bold text-blue-600 mt-2">BPR&D</p>
+                </div>
+                <div class="card p-6">
+                    <h3 class="text-lg font-semibold text-slate-800">Domain</h3>
+                    <p class="text-2xl font-bold text-blue-600 mt-2">Smart Automation</p>
+                </div>
+                <div class="card p-6">
+                    <h3 class="text-lg font-semibold text-slate-800">Core Technologies</h3>
+                    <p class="text-2xl font-bold text-blue-600 mt-2">AI / ML / Data Science</p>
+                </div>
+            </div>
+
+            <div class="card p-8">
+                <h2 class="text-2xl font-bold text-slate-900 mb-4">Problem Deconstruction</h2>
+                <p class="text-slate-600 mb-8">The core challenge is to build a user-friendly tool that transitions law enforcement from a reactive to a proactive model. This involves analyzing past crime data to identify high-risk areas (hotspots) and predict future incidents, ultimately enabling smarter allocation of police resources. This section breaks down the main objectives of the proposed system.</p>
+                <div class="space-y-4">
+                    <div class="border border-slate-200 rounded-lg">
+                        <button onclick="toggleAccordion(this)" class="w-full flex justify-between items-center p-4 text-left font-semibold text-slate-800">
+                            <span>1. Identify Crime Hotspots</span>
+                            <span class="accordion-icon text-2xl transform transition-transform">+</span>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="p-4 pt-0 text-slate-600">The system must process historical crime data (type, location, date/time) to pinpoint geographical areas with a high concentration of criminal activity. This involves spatial analysis and clustering algorithms.</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 rounded-lg">
+                        <button onclick="toggleAccordion(this)" class="w-full flex justify-between items-center p-4 text-left font-semibold text-slate-800">
+                            <span>2. Predict Future Crimes</span>
+                            <span class="accordion-icon text-2xl transform transition-transform">+</span>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="p-4 pt-0 text-slate-600">Using machine learning models, the tool should forecast future crime events. The prediction should be specific, answering: WHAT type of crime, WHEN it's likely to occur (time of day, day of week), and WHERE (specific location or area).</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-200 rounded-lg">
+                        <button onclick="toggleAccordion(this)" class="w-full flex justify-between items-center p-4 text-left font-semibold text-slate-800">
+                            <span>3. Optimize Resource Allocation</span>
+                             <span class="accordion-icon text-2xl transform transition-transform">+</span>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="p-4 pt-0 text-slate-600">Based on hotspot identification and predictions, the system should provide actionable recommendations for deploying police resources. This includes optimizing patrol routes, scheduling surveillance, and positioning personnel effectively to deter crime.</p>
+                        </div>
+                    </div>
+                     <div class="border border-slate-200 rounded-lg">
+                        <button onclick="toggleAccordion(this)" class="w-full flex justify-between items-center p-4 text-left font-semibold text-slate-800">
+                            <span>4. Visualize Data on GIS Maps</span>
+                             <span class="accordion-icon text-2xl transform transition-transform">+</span>
+                        </button>
+                        <div class="accordion-content">
+                            <p class="p-4 pt-0 text-slate-600">All insights must be presented in an intuitive, visual format. The primary requirement is the use of heatmaps on a Geographical Information System (GIS) map to clearly display crime intensity across different areas.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="dataviz" class="mb-20 scroll-mt-20">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold tracking-tight text-slate-900">Interactive Data Concepts</h2>
+                <p class="mt-3 text-lg text-slate-600 max-w-3xl mx-auto">To solve this problem, we need to analyze and visualize data from multiple angles. The following are interactive mock-ups demonstrating key analytical concepts required for the project, using sample data.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <div class="card p-6">
+                    <h3 class="text-xl font-semibold text-center mb-4">Crime Distribution by Type</h3>
+                    <div class="chart-container">
+                        <canvas id="crimeTypeChart"></canvas>
+                    </div>
+                </div>
+                <div class="card p-6">
+                    <h3 class="text-xl font-semibold text-center mb-4">Crime Trends Over Time</h3>
+                    <div class="text-center mb-4">
+                        <button id="filter-all" class="filter-btn bg-blue-500 text-white px-4 py-1 rounded-full text-sm">All</button>
+                        <button id="filter-theft" class="filter-btn bg-slate-200 text-slate-700 px-4 py-1 rounded-full text-sm">Theft</button>
+                        <button id="filter-assault" class="filter-btn bg-slate-200 text-slate-700 px-4 py-1 rounded-full text-sm">Assault</button>
+                        <button id="filter-burglary" class="filter-btn bg-slate-200 text-slate-700 px-4 py-1 rounded-full text-sm">Burglary</button>
+                    </div>
+                    <div class="chart-container h-72 md:h-80">
+                        <canvas id="crimeTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card p-6 mt-12">
+                <h3 class="text-xl font-semibold text-center mb-2">Simulated Hotspot Heatmap</h3>
+                <p class="text-slate-600 text-center max-w-2xl mx-auto mb-4">This is a conceptual simulation of a crime heatmap. A real solution would use a GIS map. Use the slider to change the time of day and watch how the "hotspots" (areas with higher crime probability) change dynamically.</p>
+                <div class="max-w-2xl mx-auto">
+                     <div class="heatmap-grid" id="heatmap"></div>
+                     <div class="mt-4">
+                        <label for="timeSlider" class="block text-center font-medium text-slate-700">Time of Day: <span id="timeValue">12:00 PM</span></label>
+                        <input id="timeSlider" type="range" min="0" max="23" value="12" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <section id="architecture" class="mb-20 scroll-mt-20">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold tracking-tight text-slate-900">Proposed Solution Architecture</h2>
+                <p class="mt-3 text-lg text-slate-600 max-w-3xl mx-auto">A successful solution requires a robust, multi-stage data processing pipeline. Here is a high-level architecture outlining the key stages from data ingestion to the final user interface.</p>
+            </div>
+            <div class="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-4">
+                <div class="text-center p-4 card w-full md:w-1/5">
+                    <h4 class="font-bold text-blue-600">1. Data Ingestion</h4>
+                    <p class="text-sm text-slate-500">Collect & clean historical crime data from various sources.</p>
+                </div>
+                <div class="text-2xl text-slate-400 font-mono hidden md:block">&rarr;</div>
+                <div class="text-center p-4 card w-full md:w-1/5">
+                    <h4 class="font-bold text-blue-600">2. Feature Engineering</h4>
+                    <p class="text-sm text-slate-500">Extract features like time, day, location, weather, etc.</p>
+                </div>
+                <div class="text-2xl text-slate-400 font-mono hidden md:block">&rarr;</div>
+                <div class="text-center p-4 card w-full md:w-1/5">
+                    <h4 class="font-bold text-blue-600">3. ML Model Training</h4>
+                    <p class="text-sm text-slate-500">Train clustering & predictive models (e.g., K-Means, LSTM).</p>
+                </div>
+                <div class="text-2xl text-slate-400 font-mono hidden md:block">&rarr;</div>
+                <div class="text-center p-4 card w-full md:w-1/5">
+                    <h4 class="font-bold text-blue-600">4. API & Backend</h4>
+                    <p class="text-sm text-slate-500">Serve predictions and hotspot data via a secure API.</p>
+                </div>
+                 <div class="text-2xl text-slate-400 font-mono hidden md:block">&rarr;</div>
+                <div class="text-center p-4 card w-full md:w-1/5">
+                    <h4 class="font-bold text-blue-600">5. Frontend Dashboard</h4>
+                    <p class="text-sm text-slate-500">Present insights via interactive maps and charts.</p>
+                </div>
+            </div>
+        </section>
+        
+        <section id="uiux" class="scroll-mt-20">
+             <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold tracking-tight text-slate-900">UI/UX & User-Centric Design</h2>
+                <p class="mt-3 text-lg text-slate-600 max-w-3xl mx-auto">The problem statement emphasizes a "user-friendly" system. This means designing for the specific needs of police personnel, who require quick, clear, and actionable information, not complex data science tools.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                <div class="card p-8">
+                    <h3 class="text-xl font-semibold mb-4 text-slate-900">User Persona: Patrol Officer</h3>
+                     <p class="mb-2"><strong class="text-slate-700">Goal:</strong> To efficiently patrol their assigned area and prevent crime.</p>
+                    <p class="mb-2"><strong class="text-slate-700">Needs:</strong> Quick access to current hotspots, alerts for high-probability crime predictions, and optimized patrol routes on a mobile device.</p>
+                    <p><strong class="text-slate-700">Pain Points:</strong> Information overload, difficult-to-use software, and insights that aren't immediately actionable during a shift.</p>
+                </div>
+                <div class="card p-8">
+                     <h3 class="text-xl font-semibold mb-4 text-slate-900">Key UI Feature Checklist</h3>
+                     <ul class="list-disc list-inside space-y-2 text-slate-600">
+                        <li><strong>Interactive GIS Map:</strong> The central component, showing hotspots, predictions, and unit locations.</li>
+                        <li><strong>Dynamic Filtering:</strong> Ability to filter by crime type, date/time range, and shift.</li>
+                        <li><strong>Predictive Alerts:</strong> Clear, concise notifications for high-risk predictions.</li>
+                        <li><strong>Mobile-First Design:</strong> The interface must be fully functional on tablets and phones in patrol cars.</li>
+                        <li><strong>Simplified Dashboards:</strong> Displaying only the most critical information by default, with options to drill down.</li>
+                     </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    
+    <footer class="bg-slate-800 text-white mt-20">
+        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 text-center text-sm">
+            <p>This interactive analysis was generated to support participants of the Smart India Hackathon.</p>
+            <p>&copy; 2025 AI-Powered Analysis. All Rights Reserved.</p>
+        </div>
+    </footer>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        const crimeTypeData = {
+            labels: ['Theft', 'Assault', 'Burglary', 'Vandalism', 'Robbery'],
+            datasets: [{
+                label: 'Crime Incidents',
+                data: [45, 25, 15, 10, 5],
+                backgroundColor: [
+                    '#3b82f6',
+                    '#ef4444',
+                    '#f97316',
+                    '#8b5cf6',
+                    '#10b981'
+                ],
+                hoverOffset: 4
+            }]
+        };
+
+        const crimeTypeChartCtx = document.getElementById('crimeTypeChart').getContext('2d');
+        new Chart(crimeTypeChartCtx, {
+            type: 'doughnut',
+            data: crimeTypeData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    },
+                    title: {
+                        display: false,
+                    }
+                }
+            }
+        });
+
+        const crimeTrendData = {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
+            datasets: {
+                all: [{
+                    label: 'All Crimes',
+                    data: [65, 59, 80, 81, 56, 55, 70],
+                    borderColor: '#3b82f6',
+                    tension: 0.1,
+                    fill: false
+                }],
+                theft: [{
+                    label: 'Theft',
+                    data: [28, 25, 40, 35, 22, 20, 30],
+                    borderColor: '#ef4444',
+                    tension: 0.1,
+                    fill: false
+                }],
+                assault: [{
+                    label: 'Assault',
+                    data: [15, 12, 18, 20, 15, 13, 16],
+                    borderColor: '#f97316',
+                    tension: 0.1,
+                    fill: false
+                }],
+                 burglary: [{
+                    label: 'Burglary',
+                    data: [10, 8, 12, 11, 7, 9, 10],
+                    borderColor: '#8b5cf6',
+                    tension: 0.1,
+                    fill: false
+                }]
+            }
+        };
+
+        const crimeTrendChartCtx = document.getElementById('crimeTrendChart').getContext('2d');
+        const crimeTrendChart = new Chart(crimeTrendChartCtx, {
+            type: 'line',
+            data: {
+                labels: crimeTrendData.labels,
+                datasets: crimeTrendData.datasets.all
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                },
+                plugins: {
+                   legend: {
+                        display: false
+                   }
+                }
+            }
+        });
+        
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        filterButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const filter = button.id.split('-')[1];
+                crimeTrendChart.data.datasets = crimeTrendData.datasets[filter];
+                crimeTrendChart.update();
+
+                filterButtons.forEach(btn => {
+                    btn.classList.remove('bg-blue-500', 'text-white');
+                    btn.classList.add('bg-slate-200', 'text-slate-700');
+                });
+                button.classList.add('bg-blue-500', 'text-white');
+                button.classList.remove('bg-slate-200', 'text-slate-700');
+            });
+        });
+
+        const heatmapGrid = document.getElementById('heatmap');
+        const timeSlider = document.getElementById('timeSlider');
+        const timeValue = document.getElementById('timeValue');
+
+        const hotspotsByHour = {
+            0: [{ r: 6, c: 8 }, { r: 7, c: 9 }],
+            3: [{ r: 5, c: 5 }, { r: 6, c: 6 }],
+            6: [{ r: 2, c: 3 }, { r: 3, c: 2 }],
+            9: [{ r: 4, c: 7 }, { r: 5, c: 8 }],
+            12: [{ r: 3, c: 4 }, { r: 4, c: 5 }],
+            15: [{ r: 1, c: 10 }, { r: 2, c: 11 }],
+            18: [{ r: 5, c: 2 }, { r: 6, c: 3 }],
+            21: [{ r: 7, c: 10 }, { r: 6, c: 9 }]
+        };
+
+        function createHeatmap() {
+            for (let i = 0; i < 96; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('heatmap-cell');
+                cell.dataset.index = i;
+                heatmapGrid.appendChild(cell);
+            }
+        }
+        
+        function updateHeatmap(hour) {
+            const cells = document.querySelectorAll('.heatmap-cell');
+            cells.forEach(cell => cell.style.backgroundColor = 'transparent');
+            
+            const currentHotspots = hotspotsByHour[Math.floor(hour / 3) * 3] || [];
+
+            currentHotspots.forEach(spot => {
+                for (let r_offset = -1; r_offset <= 1; r_offset++) {
+                    for (let c_offset = -1; c_offset <= 1; c_offset++) {
+                        const r = spot.r + r_offset;
+                        const c = spot.c + c_offset;
+                        if (r >= 0 && r < 8 && c >= 0 && c < 12) {
+                            const index = r * 12 + c;
+                            const cell = heatmapGrid.querySelector(`[data-index='${index}']`);
+                            if (cell) {
+                                let opacity = 0;
+                                if (r_offset === 0 && c_offset === 0) opacity = 0.7;
+                                else if (Math.abs(r_offset) <= 1 && Math.abs(c_offset) <= 1) opacity = 0.4;
+                                cell.style.backgroundColor = `rgba(239, 68, 68, ${opacity})`;
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        timeSlider.addEventListener('input', (e) => {
+            const hour = parseInt(e.target.value);
+            const ampm = hour >= 12 ? 'PM' : 'AM';
+            const displayHour = hour % 12 === 0 ? 12 : hour % 12;
+            timeValue.textContent = `${displayHour}:00 ${ampm}`;
+            updateHeatmap(hour);
+        });
+
+        createHeatmap();
+        updateHeatmap(12);
+
+    });
+
+    function scrollToSection(sectionId) {
+        const section = document.getElementById(sectionId);
+        if (section) {
+            section.scrollIntoView({ behavior: 'smooth' });
+            
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            document.querySelector(`a[onclick="scrollToSection('${sectionId}')"]`).classList.add('active');
+        }
+    }
+    
+    function toggleAccordion(button) {
+        const content = button.nextElementSibling;
+        const icon = button.querySelector('.accordion-icon');
+        
+        if (content.style.maxHeight) {
+            content.style.maxHeight = null;
+            icon.classList.remove('rotate-45');
+        } else {
+            document.querySelectorAll('.accordion-content').forEach(el => el.style.maxHeight = null);
+            document.querySelectorAll('.accordion-icon').forEach(el => el.classList.remove('rotate-45'));
+            content.style.maxHeight = content.scrollHeight + "px";
+            icon.classList.add('rotate-45');
+        }
+    }
+    
+    const navLinks = document.querySelectorAll('.nav-link');
+    const sections = document.querySelectorAll('main section');
+
+    const observerOptions = {
+      root: null,
+      rootMargin: '0px',
+      threshold: 0.4
+    };
+
+    const observer = new IntersectionObserver((entries, observer) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          navLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('onclick') === `scrollToSection('${entry.target.id}')`) {
+              link.classList.add('active');
+            }
+          });
+        }
+      });
+    }, observerOptions);
+
+    sections.forEach(section => {
+      observer.observe(section);
+    });
+
+</script>
+</body>
+</html>
